@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
         thread {
             try {
                 show("Awaz sun raha hoon...")
-                val words = transcribe(uri)
+                val words = transcribe(uri, useMaths)
                 if (words.isEmpty()) finishWork("Koi awaz samajh nahi aayi")
                 else runOnUiThread { export(uri, captions(words, useMaths), useShorts) }
             } catch (e: Exception) {
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun transcribe(uri: Uri): List<Word> {
+    private fun transcribe(uri: Uri, tables: Boolean): List<Word> {
         val dir = File(filesDir, "model")
         val ready = File(filesDir, "model.ok")
         if (!ready.exists()) { copyAssets("model", dir); ready.createNewFile() }
@@ -136,7 +136,8 @@ class MainActivity : ComponentActivity() {
                     if (rec == null) {
                         val f = codec.outputFormat
                         channels = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                        rec = Recognizer(model, f.getInteger(MediaFormat.KEY_SAMPLE_RATE).toFloat())
+                        val sr = f.getInteger(MediaFormat.KEY_SAMPLE_RATE).toFloat()
+                        rec = if (tables) Recognizer(model, sr, grammar) else Recognizer(model, sr)
                         rec.setWords(true)
                     }
                     val buf = codec.getOutputBuffer(o)!!
@@ -152,7 +153,7 @@ class MainActivity : ComponentActivity() {
         }
         rec?.let { add(it.finalResult); it.close() }
         model.close(); codec.stop(); codec.release(); ex.release()
-        return words
+        return words.filter { it.text != "[unk]" }
     }
 
     private val units = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
@@ -160,6 +161,10 @@ class MainActivity : ComponentActivity() {
     private val tens = listOf("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
     private val plurals = listOf("ones", "twos", "threes", "fours", "fives", "sixes", "sevens", "eights",
         "nines", "tens", "elevens", "twelves")
+
+    private val grammar by lazy {
+        org.json.JSONArray(units + tens + plurals + listOf("times", "into", "are", "is", "za", "equals", "equal", "to", "[unk]")).toString()
+    }
 
     // Returns value and number of words used
     private fun number(w: List<Word>, i: Int): Pair<Int, Int>? {
