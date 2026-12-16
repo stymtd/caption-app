@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
             val total = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() * 1000
             r.release()
             val step = total / lines.size
-            export(uri, lines.mapIndexed { i, line -> Word(line, i * step, (i + 1) * step - 200001) }, useShorts)
+            export(uri, List(lines.size) { i -> Word(lines.subList(i - i % 10, i + 1).joinToString("\n"), i * step, (i + 1) * step - 200001) }, useShorts)
         } catch (e: Exception) {
             finishWork("Table number sahi likho (jaise 2 ya 2-5)")
         }
@@ -237,7 +237,7 @@ class MainActivity : ComponentActivity() {
 
     private fun export(uri: Uri, list: List<Word>, useShorts: Boolean) {
         status.text = "Captions video par lag rahe hain..."
-        val position = OverlaySettings.Builder().setBackgroundFrameAnchor(0f, -0.55f).build()
+        val position = OverlaySettings.Builder().setOverlayFrameAnchor(-1f, 0f).setBackgroundFrameAnchor(-0.95f, 0f).build()
         val overlay = object : TextOverlay() {
             override fun getText(presentationTimeUs: Long): SpannableString {
                 val c = list.firstOrNull { presentationTimeUs >= it.start && presentationTimeUs <= it.end + 200000 }
@@ -253,7 +253,23 @@ class MainActivity : ComponentActivity() {
         val size = if (useShorts)
             Presentation.createForWidthAndHeight(720, 1280, Presentation.LAYOUT_SCALE_TO_FIT)
         else Presentation.createForHeight(720)
-        val video: List<Effect> = listOf(size, OverlayEffect(ImmutableList.of<TextureOverlay>(overlay)))
+        val buttons = SpannableString(" 👍 LIKE \n\n 🔔 SUBSCRIBE \n\n ➕ FOLLOW ")
+        fun style(label: String, color: Int) {
+            val a = buttons.indexOf(label)
+            buttons.setSpan(BackgroundColorSpan(color), a, a + label.length, 0)
+        }
+        style(" 👍 LIKE ", Color.rgb(33, 118, 255))
+        style(" 🔔 SUBSCRIBE ", Color.rgb(230, 33, 23))
+        style(" ➕ FOLLOW ", Color.rgb(193, 53, 132))
+        buttons.setSpan(AbsoluteSizeSpan(34), 0, buttons.length, 0)
+        buttons.setSpan(ForegroundColorSpan(Color.WHITE), 0, buttons.length, 0)
+        val right = OverlaySettings.Builder()
+            .setOverlayFrameAnchor(1f, 0f).setBackgroundFrameAnchor(0.95f, 0.4f).build()
+        val side = object : TextOverlay() {
+            override fun getText(presentationTimeUs: Long) = buttons
+            override fun getOverlaySettings(presentationTimeUs: Long) = right
+        }
+        val video: List<Effect> = listOf(size, OverlayEffect(ImmutableList.of<TextureOverlay>(overlay, side)))
         val item = EditedMediaItem.Builder(MediaItem.fromUri(uri))
             .setEffects(Effects(listOf(), video)).build()
         val temp = File(cacheDir, "out.mp4")
