@@ -237,7 +237,7 @@ class MainActivity : ComponentActivity() {
 
     private fun export(uri: Uri, list: List<Word>, useShorts: Boolean) {
         status.text = "Captions video par lag rahe hain..."
-        val position = OverlaySettings.Builder().setOverlayFrameAnchor(-1f, 0f).setBackgroundFrameAnchor(-0.75f, 0.15f).build()
+        val position = OverlaySettings.Builder().setOverlayFrameAnchor(-1f, 0f).setBackgroundFrameAnchor(-0.82f, 0.30f).build()
         val overlay = object : TextOverlay() {
             override fun getText(presentationTimeUs: Long): SpannableString {
                 val c = list.firstOrNull { presentationTimeUs >= it.start && presentationTimeUs <= it.end + 200000 }
