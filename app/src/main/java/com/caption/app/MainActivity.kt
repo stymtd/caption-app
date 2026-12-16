@@ -253,7 +253,7 @@ class MainActivity : ComponentActivity() {
         val size = if (useShorts)
             Presentation.createForWidthAndHeight(720, 1280, Presentation.LAYOUT_SCALE_TO_FIT)
         else Presentation.createForHeight(720)
-        val buttons = SpannableString(" 👍 LIKE \n\n 🔔 SUBSCRIBE \n\n ➕ FOLLOW ")
+        val buttons = SpannableString(" 👍 LIKE \n\n 🔔 SUBSCRIBE \n\n ➕ FOLLOW \n\n 📤 SHARE ")
         fun style(label: String, color: Int) {
             val a = buttons.indexOf(label)
             buttons.setSpan(BackgroundColorSpan(color), a, a + label.length, 0)
@@ -261,10 +261,11 @@ class MainActivity : ComponentActivity() {
         style(" 👍 LIKE ", Color.rgb(33, 118, 255))
         style(" 🔔 SUBSCRIBE ", Color.rgb(230, 33, 23))
         style(" ➕ FOLLOW ", Color.rgb(193, 53, 132))
+        style(" 📤 SHARE ", Color.rgb(30, 150, 80))
         buttons.setSpan(AbsoluteSizeSpan(34), 0, buttons.length, 0)
         buttons.setSpan(ForegroundColorSpan(Color.WHITE), 0, buttons.length, 0)
         val right = OverlaySettings.Builder()
-            .setOverlayFrameAnchor(1f, 0f).setBackgroundFrameAnchor(0.95f, 0.4f).build()
+            .setOverlayFrameAnchor(1f, -1f).setBackgroundFrameAnchor(0.95f, -0.85f).build()
         val side = object : TextOverlay() {
             override fun getText(presentationTimeUs: Long) = buttons
             override fun getOverlaySettings(presentationTimeUs: Long) = right
