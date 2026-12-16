@@ -237,7 +237,7 @@ class MainActivity : ComponentActivity() {
 
     private fun export(uri: Uri, list: List<Word>, useShorts: Boolean) {
         status.text = "Captions video par lag rahe hain..."
-        val position = OverlaySettings.Builder().setOverlayFrameAnchor(-1f, 0f).setBackgroundFrameAnchor(-0.95f, 0f).build()
+        val position = OverlaySettings.Builder().setOverlayFrameAnchor(-1f, 0f).setBackgroundFrameAnchor(-0.75f, 0.15f).build()
         val overlay = object : TextOverlay() {
             override fun getText(presentationTimeUs: Long): SpannableString {
                 val c = list.firstOrNull { presentationTimeUs >= it.start && presentationTimeUs <= it.end + 200000 }
@@ -253,22 +253,39 @@ class MainActivity : ComponentActivity() {
         val size = if (useShorts)
             Presentation.createForWidthAndHeight(720, 1280, Presentation.LAYOUT_SCALE_TO_FIT)
         else Presentation.createForHeight(720)
-        val buttons = SpannableString(" 👍 LIKE \n\n 🔔 SUBSCRIBE \n\n ➕ FOLLOW \n\n 📤 SHARE ")
-        fun style(label: String, color: Int) {
-            val a = buttons.indexOf(label)
-            buttons.setSpan(BackgroundColorSpan(color), a, a + label.length, 0)
+        val names = listOf(" 👍 LIKE ", " 🔔 SUBSCRIBE ", " ➕ FOLLOW ", " 📤 SHARE ")
+        val colors = listOf(Color.rgb(33, 118, 255), Color.rgb(230, 33, 23),
+            Color.rgb(193, 53, 132), Color.rgb(30, 150, 80))
+        val frames = HashMap<Pair<Int, Int>, SpannableString>()
+        fun frame(shown: Int, big: Int) = frames.getOrPut(shown to big) {
+            val b = android.text.SpannableStringBuilder()
+            names.forEachIndexed { i, name ->
+                if (i > 0) {
+                    b.append("\n")
+                    val g = b.length
+                    b.append(" \n")
+                    b.setSpan(AbsoluteSizeSpan(8), g, b.length, 0)
+                }
+                val a = b.length
+                b.append(name)
+                b.setSpan(AbsoluteSizeSpan(if (i == big) 42 else 34), a, b.length, 0)
+                if (i < shown) {
+                    b.setSpan(BackgroundColorSpan(colors[i]), a, b.length, 0)
+                    b.setSpan(ForegroundColorSpan(Color.WHITE), a, b.length, 0)
+                } else b.setSpan(ForegroundColorSpan(Color.TRANSPARENT), a, b.length, 0)
+            }
+            SpannableString(b)
         }
-        style(" 👍 LIKE ", Color.rgb(33, 118, 255))
-        style(" 🔔 SUBSCRIBE ", Color.rgb(230, 33, 23))
-        style(" ➕ FOLLOW ", Color.rgb(193, 53, 132))
-        style(" 📤 SHARE ", Color.rgb(30, 150, 80))
-        buttons.setSpan(AbsoluteSizeSpan(34), 0, buttons.length, 0)
-        buttons.setSpan(ForegroundColorSpan(Color.WHITE), 0, buttons.length, 0)
-        val right = OverlaySettings.Builder()
-            .setOverlayFrameAnchor(1f, -1f).setBackgroundFrameAnchor(0.95f, -0.85f).build()
+        val left = OverlaySettings.Builder()
+            .setOverlayFrameAnchor(-1f, -1f).setBackgroundFrameAnchor(-0.75f, -0.82f).build()
         val side = object : TextOverlay() {
-            override fun getText(presentationTimeUs: Long) = buttons
-            override fun getOverlaySettings(presentationTimeUs: Long) = right
+            override fun getText(presentationTimeUs: Long): SpannableString {
+                val shown = minOf(4L, presentationTimeUs / 500000 + 1).toInt()
+                val big = if (presentationTimeUs < 2000000) shown - 1
+                    else ((presentationTimeUs / 600000) % 4).toInt()
+                return frame(shown, big)
+            }
+            override fun getOverlaySettings(presentationTimeUs: Long) = left
         }
         val video: List<Effect> = listOf(size, OverlayEffect(ImmutableList.of<TextureOverlay>(overlay, side)))
         val item = EditedMediaItem.Builder(MediaItem.fromUri(uri))
