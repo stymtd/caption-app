@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var button: Button
     private lateinit var shorts: CheckBox
     private lateinit var maths: CheckBox
+    private lateinit var table: EditText
 
     private val picker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) process(uri)
@@ -41,12 +42,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         shorts = CheckBox(this).apply { text = "YouTube Shorts (9:16)"; isChecked = true }
         maths = CheckBox(this).apply { text = "Maths mode (2 × 1 = 2)" }
+        table = EditText(this).apply { hint = "Table number (jaise 2 ya 2-5)" }
         button = Button(this).apply { text = "Video chuno"; setOnClickListener { picker.launch("video/*") } }
         status = TextView(this).apply { textSize = 18f; text = "Video upload karo" }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 120, 48, 48)
-            addView(shorts); addView(maths); addView(button); addView(status)
+            addView(shorts); addView(maths); addView(table); addView(button); addView(status)
         })
     }
 
@@ -63,6 +65,8 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val useMaths = maths.isChecked
         val useShorts = shorts.isChecked
+        val t = table.text.toString().trim()
+        if (t.isNotEmpty()) { tableCaptions(uri, t, useShorts); return }
         thread {
             try {
                 show("Awaz sun raha hoon...")
@@ -213,6 +217,22 @@ class MainActivity : ComponentActivity() {
             i = j
         }
         return out
+    }
+
+    private fun tableCaptions(uri: Uri, input: String, useShorts: Boolean) {
+        try {
+            val n = input.split("-").map { it.trim().toInt() }
+            val lines = (n.first()..n.last()).flatMap { a -> (1..10).map { "$a × $it = ${a * it}" } }
+            require(lines.isNotEmpty())
+            val r = MediaMetadataRetriever()
+            r.setDataSource(this, uri)
+            val total = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() * 1000
+            r.release()
+            val step = total / lines.size
+            export(uri, lines.mapIndexed { i, line -> Word(line, i * step, (i + 1) * step - 200001) }, useShorts)
+        } catch (e: Exception) {
+            finishWork("Table number sahi likho (jaise 2 ya 2-5)")
+        }
     }
 
     private fun export(uri: Uri, list: List<Word>, useShorts: Boolean) {
